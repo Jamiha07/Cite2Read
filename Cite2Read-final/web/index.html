@@ -1,0 +1,1262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cite2Read</title>
+<style>
+/* Look: near-black page, off-white text, soft greys, a gentle glow at the bottom and white pill buttons.
+   Dark is the default. Browsers set to a light theme get the matching light version further down. */
+:root {
+  color-scheme: dark;
+  --page: #0A0A0B; --panel: rgba(255, 255, 255, .045); --panel-solid: #131315;
+  --ink: #F4F4F1; --soft: #BDBDB8; --faint: #9A9A95; --line: rgba(255, 255, 255, .12);
+  --accent: #E9E9E4;
+  --glow-bottom: rgba(255, 255, 255, .17); --glow-top: rgba(255, 255, 255, .06);
+  --t0: #1F2A44; --t0i: #C3D3FF; --t1: #3F2236; --t1i: #F7C9E4; --t2: #40351A; --t2i: #F4DDA0;
+  --t3: #1B3526; --t3i: #C2EACE; --t4: #2F2750; --t4i: #DACFFB;
+  --serif: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  --sans: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --page: #F3F3F0; --panel: rgba(255, 255, 255, .72); --panel-solid: #FFFFFF;
+    --ink: #101012; --soft: #46464A; --faint: #66666B; --line: rgba(0, 0, 0, .13);
+    --accent: #17171A;
+    --glow-bottom: rgba(0, 0, 0, .07); --glow-top: rgba(255, 255, 255, .9);
+    --t0: #DBE7FF; --t0i: #1E40AF; --t1: #FBD9EE; --t1i: #9D174D; --t2: #FDEBB5; --t2i: #8A5A00;
+    --t3: #D3F2DC; --t3i: #166534; --t4: #E6DCFB; --t4i: #5B21B6;
+  }
+}
+* { box-sizing: border-box; }
+html { min-height: 100%;
+       background: radial-gradient(1400px 600px at 50% 100%, var(--glow-bottom), transparent 70%),
+                   radial-gradient(900px 380px at 50% -6%, var(--glow-top), transparent 62%),
+                   var(--page) fixed; }
+body { margin: 0; color: var(--ink); background: transparent; font: 16px/1.5 var(--sans); }
+main { max-width: 1180px; margin: 0 auto; padding: 40px clamp(16px, 3vw, 40px) 80px; }
+header h1 { font: 700 22px/1.2 var(--serif); margin: 0 0 18px; letter-spacing: .01em; }
+header .hero { font: 400 clamp(30px, 5vw, 56px)/1.1 var(--serif); margin: 0 0 12px; letter-spacing: -0.015em; color: var(--ink); text-wrap: balance; }
+header .hero em { font-style: italic; }
+header p { margin: 0 0 22px; color: var(--soft); }
+#q { width: 100%; font: 20px var(--serif); padding: 15px 20px; color: var(--ink); background: var(--panel);
+     border: 1px solid var(--line); border-radius: 16px; }
+#q::placeholder { color: var(--faint); }
+#q:focus-visible, button:focus-visible, select:focus-visible, input[type=checkbox]:focus-visible, a:focus-visible {
+  outline: 3px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 14px; }
+#domains { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font: 14px var(--sans); padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line);
+        background: var(--panel); color: var(--ink); cursor: pointer; }
+.chip:hover { border-color: var(--faint); }
+.chip[aria-pressed=true] { background: var(--ink); color: var(--page); border-color: var(--ink); }
+.chip small { color: inherit; opacity: .7; margin-left: 4px; }
+.tools { margin-left: auto; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; font-size: 14px; color: var(--soft); }
+select { font: 14px var(--sans); padding: 6px 10px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+#status { margin: 24px 0 8px; color: var(--soft); font-size: 14px; min-height: 21px; }
+.msg { padding: 24px 0; color: var(--soft); }
+ol { list-style: none; margin: 0; padding: 0; }
+.paper { display: grid; grid-template-columns: 4px 1fr; gap: 14px; padding: 18px 0; border-top: 1px solid var(--line); }
+.spine { background: var(--line); border-radius: 2px; position: relative; }
+.spine i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--accent); border-radius: 2px; }
+.paper h2 { font: 600 20px/1.3 var(--serif); margin: 0 0 4px; }
+.meta { display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 14px; color: var(--faint); margin-bottom: 6px; }
+.authors { font-size: 14px; color: var(--soft); }
+.snippet { font: 16px/1.6 var(--serif); color: var(--soft); margin: 6px 0 8px; max-width: 92ch; white-space: pre-wrap; }
+mark { border-radius: 3px; padding: 0 2px; color: inherit; }
+.m0 { background: var(--t0); color: var(--t0i); } .m1 { background: var(--t1); color: var(--t1i); }
+.m2 { background: var(--t2); color: var(--t2i); } .m3 { background: var(--t3); color: var(--t3i); }
+.m4 { background: var(--t4); color: var(--t4i); }
+.matches { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: var(--faint); }
+.matches mark { font-size: 13px; padding: 1px 7px; border-radius: 999px; }
+.matches mark.title { font-weight: 700; }
+.actions { margin-top: 8px; font-size: 14px; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.actions button { all: unset; cursor: pointer; color: var(--accent); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.actions button:hover, .actions a:hover { text-decoration-color: var(--accent); }
+.actions a { color: var(--accent); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.more { margin: 24px 0 0; }
+.more button { font: 15px var(--sans); padding: 10px 22px; border-radius: 999px; border: 1px solid var(--ink); background: var(--ink); color: var(--page); cursor: pointer; }
+.more button:hover { opacity: .88; }
+.links { max-width: 960px; margin-top: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); font-size: 14px; }
+.links .tabs { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 8px; }
+.links .tabs button { all: unset; cursor: pointer; color: var(--accent); padding: 2px 0; }
+.links .tabs button[aria-pressed=true] { color: var(--ink); font-weight: 600; border-bottom: 2px solid var(--ink); }
+.links .tabs button:disabled { color: var(--faint); cursor: default; }
+.links .tabs button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.links .note { color: var(--faint); font-size: 13px; margin: 0 0 6px; }
+.links ul { list-style: none; margin: 0; padding: 0; }
+.links li { padding: 4px 0; border-top: 1px solid var(--line); }
+.item { all: unset; cursor: pointer; color: var(--ink); font: 600 15px/1.35 var(--serif); }
+.item:hover { text-decoration: underline; }
+.item:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.links li small { color: var(--faint); margin-left: 6px; }
+.links .links { margin-left: 14px; }
+.modes { display: flex; gap: 8px; margin: 0 0 18px; }
+.searchwrap { position: relative; }
+#suggest { position: absolute; left: 0; right: 0; top: 100%; z-index: 5; margin: 6px 0 0; padding: 6px 0; background: var(--panel-solid);
+           border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 14px 36px rgba(0,0,0,.35); list-style: none; }
+#suggest li { padding: 8px 16px; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; font: 17px var(--serif); }
+#suggest li small { font: 13px var(--sans); opacity: .7; }
+#suggest li[aria-selected=true], #suggest li:hover { background: var(--t0); color: var(--t0i); }
+.years { display: inline-flex; gap: 6px; align-items: center; cursor: default; }
+.years input { width: 78px; font: 14px var(--sans); padding: 6px 10px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+#didyou { margin: 12px 0 0; font-size: 15px; color: var(--soft); }
+#didyou:empty { display: none; }
+.linkbtn { all: unset; cursor: pointer; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
+.linkbtn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.keybadge { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--t2); color: var(--t2i); }
+.loopbadge { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--t4); color: var(--t4i); }
+#expanded { margin-top: 28px; }
+#expanded:empty { display: none; }
+#expanded h3, .panelhead { font: 600 18px var(--serif); margin: 0 0 4px; }
+.note { color: var(--faint); font-size: 13px; margin: 0 0 8px; }
+.xlist { list-style: none; margin: 0; padding: 0; }
+.xlist li, .rrow { padding: 8px 0; border-top: 1px solid var(--line); }
+.xlist small, .rrow small { color: var(--faint); margin-left: 6px; }
+.stagehead { padding: 18px 0 6px; border-top: 1px solid var(--line); font: 600 15px var(--sans); color: var(--soft); }
+.rrow .num { color: var(--faint); font-size: 14px; margin-right: 8px; display: inline-block; min-width: 2.2em; }
+.rrow .sub { margin: 2px 0 0 2.4em; font-size: 13px; color: var(--faint); display: flex; gap: 4px 12px; flex-wrap: wrap; align-items: center; }
+.picker input[type=search] { width: 100%; font: 17px var(--serif); padding: 11px 14px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.picker h3 { font: 600 16px var(--sans); margin: 0 0 6px; }
+.pick { list-style: none; margin: 6px 0 0; padding: 0; }
+.pick li { padding: 6px 0; border-top: 1px solid var(--line); }
+.pick small { display: block; color: var(--faint); font-size: 13px; }
+.chosen { display: flex; gap: 12px; align-items: center; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.pickers { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 640px) { .pickers { grid-template-columns: 1fr; } }
+.go { margin: 16px 0; }
+.go button { font: 15px var(--sans); padding: 10px 22px; border-radius: 999px; border: 1px solid var(--ink); background: var(--ink); color: var(--page); cursor: pointer; }
+.go button:disabled { opacity: .4; cursor: default; }
+.chain { list-style: none; margin: 8px 0 0; padding: 0; }
+.chain li { padding: 10px 12px; border-left: 3px solid var(--line); margin-left: 8px; }
+.chain li.who { border-left-color: var(--accent); font: 600 17px var(--serif); }
+.chain li.what { color: var(--soft); font-size: 14px; }
+.chain li.what b { font: 600 15px var(--serif); color: var(--ink); }
+#narrow { margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; font-size: 14px; color: var(--soft); }
+#narrow:empty { display: none; }
+#narrow .chip small { color: var(--faint); margin-left: 4px; }
+.phrasebadge { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--t1); color: var(--t1i); }
+.topics { list-style: none; padding: 8px 0; }
+.topics h2 { font: 600 20px var(--serif); margin: 0 0 4px; }
+.topics h3 { font: 600 15px var(--sans); margin: 18px 0 8px; color: var(--soft); }
+.topics .words { display: flex; flex-wrap: wrap; gap: 8px; }
+.topics .chip small { color: var(--faint); margin-left: 4px; }
+#tourBtn { margin-left: auto; }
+#tourOverlay { position: fixed; inset: 0; z-index: 1000; background: transparent; }
+#tourOverlay.dim { background: rgba(0, 0, 0, .62); }
+#tourSpot { position: fixed; z-index: 1001; border-radius: 14px; pointer-events: none;
+            box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .62); outline: 2px solid var(--accent); }
+#tourCard { position: fixed; z-index: 1002; width: min(360px, calc(100vw - 24px)); box-sizing: border-box; background: var(--panel-solid);
+            color: var(--ink); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px;
+            box-shadow: 0 16px 44px rgba(0, 0, 0, .45); font: 15px/1.5 var(--sans); }
+#tourCard:focus { outline: none; }
+#tourCard h3 { margin: 0 0 6px; font: 600 17px var(--serif); }
+#tourCard p { margin: 0 0 14px; color: var(--soft); }
+#tourCard .trow { display: flex; align-items: center; gap: 8px; }
+#tourCard .tcount { color: var(--faint); font-size: 13px; margin-right: auto; }
+#tourCard .tbtn { font: 14px var(--sans); padding: 7px 16px; border-radius: 999px; border: 1px solid var(--line); background: transparent;
+                  color: var(--ink); cursor: pointer; }
+#tourCard .tbtn.primary { background: var(--ink); color: var(--page); border-color: var(--ink); }
+#tourCard .tbtn:focus-visible, #tourCard .tskip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#tourCard .tskip { all: unset; cursor: pointer; color: var(--accent); text-decoration: underline; font-size: 13px; margin-bottom: 0; }
+footer { margin-top: 48px; color: var(--faint); font-size: 13px; }
+@media (max-width: 560px) { .tools { margin-left: 0; } header h1 { font-size: 26px; } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Cite2Read</h1>
+    <p class="hero">Search papers. Follow the citations. <em>Read in the right order.</em></p>
+    <p id="about">Search research papers by topic.</p>
+  </header>
+
+  <nav class="modes" aria-label="Pages">
+    <button type="button" class="chip" id="modePapers" aria-pressed="true">Papers</button>
+    <button type="button" class="chip" id="modeAuthors" aria-pressed="false">Author connections</button>
+    <button type="button" class="chip" id="tourBtn" title="A quick guided tour of every option">Take a tour</button>
+  </nav>
+
+  <section id="papersView">
+    <div class="searchwrap">
+      <input id="q" type="search" placeholder="Search a topic, e.g. satellite imagery" autocomplete="off" spellcheck="false"
+             aria-label="Search papers" role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list">
+      <ul id="suggest" role="listbox" aria-label="Word suggestions" hidden></ul>
+    </div>
+
+    <div class="row">
+      <div id="domains" role="group" aria-label="Field"></div>
+      <div class="tools">
+        <label class="years">Years
+          <input id="from" type="number" inputmode="numeric" min="1900" max="2100" placeholder="from" aria-label="From year">
+          to
+          <input id="to" type="number" inputmode="numeric" min="1900" max="2100" placeholder="to" aria-label="To year">
+        </label>
+        <label><input type="checkbox" id="all"> Only papers with all my words</label>
+        <label>Sort
+          <select id="sort">
+            <option value="">Best match</option>
+            <option value="newest">Newest first</option>
+            <option value="cited">Most cited</option>
+            <option value="important">Most important</option>
+          </select>
+        </label>
+        <button type="button" class="chip" id="readingBtn" aria-pressed="false"
+                title="List the best matches in the order to read them: foundations first">Reading order</button>
+      </div>
+    </div>
+
+    <div id="status" aria-live="polite"></div>
+    <div id="didyou" aria-live="polite"></div>
+    <div id="narrow" aria-live="polite"></div>
+    <ol id="results"></ol>
+    <div class="more" id="more"></div>
+    <div id="expanded"></div>
+  </section>
+
+  <section id="authorsView" hidden>
+    <p class="note" style="font-size:15px">Pick two researchers to see how they are connected through shared papers.</p>
+    <div class="pickers">
+      <div class="picker" id="pickA"></div>
+      <div class="picker" id="pickB"></div>
+    </div>
+    <div class="go"><button type="button" id="findChain" disabled>Show connection</button></div>
+    <div id="chainOut" aria-live="polite"></div>
+  </section>
+
+  <footer>Data from OpenAlex. Everything runs on this computer.</footer>
+</main>
+
+<script>
+"use strict";
+const STEP = 20;
+const state = { q: "", domain: "", sort: "", all: false, limit: STEP, from: "", to: "", reading: false, view: "papers" };
+const $ = (id) => document.getElementById(id);
+const els = { q: $("q"), domains: $("domains"), sort: $("sort"), all: $("all"), status: $("status"),
+              results: $("results"), more: $("more"), about: $("about"), from: $("from"), to: $("to"),
+              readingBtn: $("readingBtn"), didyou: $("didyou"), narrow: $("narrow"), expanded: $("expanded"), suggest: $("suggest"),
+              papersView: $("papersView"), authorsView: $("authorsView"), modePapers: $("modePapers"),
+              modeAuthors: $("modeAuthors") };
+let domainInfo = [];      // [{key,name,count}] from /api/info
+let lastData = null;
+let timer = null;
+let ticket = 0;
+
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+/* The same word rules as the C++ analyzer, so highlighting matches what the engine matched. */
+function foldPlural(w) {
+  if (w.length > 4 && w.endsWith("ies")) return w.slice(0, -3) + "y";
+  if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss") && !w.endsWith("us") && !w.endsWith("is")) return w.slice(0, -1);
+  return w;
+}
+function isWordChar(c) {
+  const k = c.charCodeAt(0);
+  return (k >= 48 && k <= 57) || (k >= 65 && k <= 90) || (k >= 97 && k <= 122) || k >= 128;
+}
+function lowerAscii(s) { return s.replace(/[A-Z]/g, (c) => c.toLowerCase()); }
+
+/* Split text into pieces; words that match a query term get a color index. */
+function pieces(text, termIndex) {
+  const out = [];
+  let i = 0;
+  while (i < text.length) {
+    let j = i;
+    const word = isWordChar(text[i]);
+    while (j < text.length && isWordChar(text[j]) === word) j++;
+    const part = text.slice(i, j);
+    let color = -1;
+    if (word && part.length >= 2) {
+      const idx = termIndex.get(foldPlural(lowerAscii(part)));
+      if (idx !== undefined) color = idx % 5;
+    }
+    out.push({ part, color });
+    i = j;
+  }
+  return out;
+}
+function highlighted(parent, text, termIndex) {
+  for (const p of pieces(text, termIndex)) {
+    if (p.color < 0) parent.appendChild(document.createTextNode(p.part));
+    else parent.appendChild(el("mark", "m" + p.color, p.part));
+  }
+}
+
+function fmt(n) { return Number(n).toLocaleString("en-US"); }
+function domainName(key) {
+  const d = domainInfo.find((x) => x.key === key);
+  return d ? d.name : key;
+}
+
+/* ---------- drawing ---------- */
+function drawDomains(data) {
+  els.domains.textContent = "";
+  const counts = new Map();
+  if (data) for (const d of data.domains) counts.set(d.key, d.count);
+  const make = (key, name, count) => {
+    const b = el("button", "chip", name);
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(state.domain === key));
+    if (count !== null) b.appendChild(el("small", "", fmt(count)));
+    b.addEventListener("click", () => { state.domain = key; state.limit = STEP; run(true); });
+    els.domains.appendChild(b);
+  };
+  make("", "All fields", data ? data.totalAllDomains : null);
+  for (const d of domainInfo) make(d.key, d.name, data ? (counts.get(d.key) || 0) : null);
+}
+
+// The citation panel of one paper: three tabs (Cites, Cited by, Related papers).
+// Clicking a paper in a list opens ITS panel right under it, so you can walk along the arrows.
+function linkPanel(id, firstTab) {
+  const box = el("div", "links");
+  box.appendChild(el("p", "note", "Loading..."));
+  fetch("/api/links?id=" + encodeURIComponent(id)).then((res) => {
+    if (!res.ok) throw new Error();
+    return res.json();
+  }).then((d) => {
+    box.textContent = "";
+    const tabs = el("div", "tabs");
+    const list = el("div");
+    const defs = [
+      { key: "cites", label: "Cites", count: d.cites.total, items: d.cites.items,
+        note: "Older papers this one builds on." },
+      { key: "citedBy", label: "Cited by", count: d.citedBy.total, items: d.citedBy.items,
+        note: "Newer papers that build on this one." },
+      { key: "related", label: "Related papers", count: d.related.length, items: d.related,
+        note: "Papers often cited together with this one." },
+    ];
+    const buttons = [];
+    function show(def) {
+      buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(defs[i] === def)));
+      list.textContent = "";
+      let note = def.note;
+      if (def.key !== "related" && def.count > def.items.length) note += " Showing " + def.items.length + " of " + def.count + ".";
+      list.appendChild(el("p", "note", note));
+      const ul = el("ul");
+      for (const item of def.items) {
+        const li = el("li");
+        const open = el("button", "item", item.title || item.id);
+        open.type = "button";
+        open.setAttribute("aria-expanded", "false");
+        let child = null;
+        open.addEventListener("click", () => {
+          if (child) {
+            child.hidden = !child.hidden;
+            open.setAttribute("aria-expanded", String(!child.hidden));
+            return;
+          }
+          child = linkPanel(item.id, "cites");
+          li.appendChild(child);
+          open.setAttribute("aria-expanded", "true");
+        });
+        li.appendChild(open);
+        const extra = def.key === "related" ? "cited together in " + fmt(item.shared) + (item.shared === 1 ? " paper" : " papers") : "";
+        li.appendChild(el("small", "", [item.year || "", extra].filter(Boolean).join(" · ")));
+        ul.appendChild(li);
+      }
+      if (!def.items.length) ul.appendChild(el("li", "", "None inside this collection."));
+      list.appendChild(ul);
+    }
+    for (const def of defs) {
+      const b = el("button", "", def.label + " (" + fmt(def.count) + ")");
+      b.type = "button";
+      b.addEventListener("click", () => show(def));
+      buttons.push(b);
+      tabs.appendChild(b);
+    }
+    box.appendChild(tabs);
+    const reach = el("p", "note", "Linked to " + fmt(d.withinOneStep) + " papers directly, " + fmt(d.withinTwoSteps) + " within two steps.");
+    box.appendChild(reach);
+    box.appendChild(list);
+    show(defs.find((x) => x.key === firstTab) || defs[0]);
+  }).catch(() => {
+    box.textContent = "";
+    box.appendChild(el("p", "note", "Could not load the citation links. Try again."));
+  });
+  return box;
+}
+
+function keyBadge() {
+  const b = el("span", "keybadge", "Top paper");
+  b.title = "Among the 5 percent most important papers in the collection (PageRank: cited by other important papers)";
+  return b;
+}
+
+// A paper title that opens its citation panel (Cites / Cited by / Related) right under the row.
+function titleButton(row, id, text) {
+  const b = el("button", "item", text || id);
+  b.type = "button";
+  b.setAttribute("aria-expanded", "false");
+  let child = null;
+  b.addEventListener("click", () => {
+    if (child) {
+      child.hidden = !child.hidden;
+      b.setAttribute("aria-expanded", String(!child.hidden));
+      return;
+    }
+    child = linkPanel(id, "cites");
+    row.appendChild(child);
+    b.setAttribute("aria-expanded", "true");
+  });
+  return b;
+}
+
+function drawDidYou(data) {
+  els.didyou.textContent = ""; els.narrow.textContent = "";
+  if (!data.didYouMean) return;
+  els.didyou.appendChild(document.createTextNode("Did you mean "));
+  const b = el("button", "linkbtn", data.didYouMean.query);
+  b.type = "button";
+  b.addEventListener("click", () => { els.q.value = data.didYouMean.query; state.limit = STEP; run(true); });
+  els.didyou.appendChild(b);
+  els.didyou.appendChild(document.createTextNode("? (" +
+    data.didYouMean.changes.map((c) => c.from + " \u2192 " + c.to).join(", ") + ")"));
+}
+
+function drawExpanded(data) {
+  els.expanded.textContent = "";
+  if (!data.expanded || !data.expanded.length) return;
+  els.expanded.appendChild(el("h3", "", "Connected papers"));
+  els.expanded.appendChild(el("p", "note", "Not matching your words, but linked to your best results."));
+  const ul = el("ul", "xlist");
+  for (const e of data.expanded) {
+    const li = el("li");
+    li.appendChild(titleButton(li, e.id, e.title));
+    li.appendChild(el("small", "", (e.year || "") + " \u00b7 linked to " + e.linkedTo + " results"));
+    if (e.key) { li.appendChild(document.createTextNode(" ")); li.appendChild(keyBadge()); }
+    ul.appendChild(li);
+  }
+  els.expanded.appendChild(ul);
+}
+
+function drawReading(data) {
+  lastData = data;
+  drawDomains(data);
+  els.results.textContent = "";
+  els.more.textContent = "";
+  els.didyou.textContent = ""; els.narrow.textContent = "";
+  els.expanded.textContent = "";
+  if (data.terms.length === 0) {
+    els.status.textContent = "";
+    els.results.appendChild(el("li", "msg", "Those words are too common to search on. Try a more specific topic."));
+    return;
+  }
+  if (data.shown === 0) {
+    els.status.textContent = "";
+    let text = "No papers contain those words.";
+    if (state.from && state.to && Number(state.from) > Number(state.to)) text = "The first year is later than the last year.";
+    els.results.appendChild(el("li", "msg", text));
+    return;
+  }
+  els.status.textContent = "Reading plan for the " + fmt(data.shown) + " best matches" +
+    (data.total > data.shown ? " (of " + fmt(data.total) + ")" : "") + ": " + data.stages +
+    (data.stages === 1 ? " step." : " steps.");
+  const notes = [];
+  if (data.linksUsed === 0) notes.push("None of these papers cite each other, so they are listed oldest first.");
+  else notes.push(fmt(data.linksUsed) + " citations between these papers set the order.");
+  if (data.loops > 0) notes.push(data.loops + (data.loops === 1 ? " loop" : " loops") + " (" + data.papersInLoops + " papers): papers that cite each other are listed together.");
+  const noteRow = el("li", "msg", notes.join(" "));
+  els.results.appendChild(noteRow);
+
+  let lastStage = 0;
+  let n = 0;
+  for (const s of data.steps) {
+    if (s.stage !== lastStage) {
+      lastStage = s.stage;
+      els.results.appendChild(el("li", "stagehead", s.stage === 1 ? "Step 1: start here" : "Step " + s.stage + ": builds on earlier steps"));
+    }
+    const li = el("li", "rrow");
+    li.appendChild(el("span", "num", ++n + "."));
+    li.appendChild(titleButton(li, s.id, s.title));
+    const sub = el("div", "sub");
+    sub.appendChild(el("span", "", String(s.year || "year unknown")));
+    if (s.authors.length) sub.appendChild(el("span", "", s.authors.join(", ")));
+    if (s.key) sub.appendChild(keyBadge());
+    if (s.loopSize > 1) {
+      const b = el("span", "loopbadge", "Cite each other (" + s.loopSize + ")");
+      b.title = "These papers cite each other in a circle, so no order can put every one after the papers it cites";
+      sub.appendChild(b);
+    }
+    li.appendChild(sub);
+    els.results.appendChild(li);
+  }
+}
+
+// "Narrow by": words that are common in these results but rare in the collection. One click adds the word
+// to the search and turns on "must contain every word", so the results really get narrower.
+function drawNarrow(data) {
+  els.narrow.textContent = "";
+  if (!data.narrowBy || !data.narrowBy.length) return;
+  els.narrow.appendChild(document.createTextNode("Make it more specific:"));
+  for (const w of data.narrowBy) {
+    const b = el("button", "chip", w.word);
+    b.type = "button";
+    b.appendChild(el("small", "", String(w.papers)));
+    b.title = "Appears in " + w.papers + " of the " + data.narrowSample + " best matches. Click to add it to your search.";
+    b.addEventListener("click", () => {
+      els.q.value = (els.q.value.trim() + " " + w.word).trim();
+      state.all = true;
+      els.all.checked = true;
+      state.limit = STEP;
+      run(true);
+    });
+    els.narrow.appendChild(b);
+  }
+}
+
+function phraseBadge() {
+  const b = el("span", "phrasebadge", "Words together");
+  b.title = "Your words stand next to each other, in this order, in this paper. These papers are ranked higher.";
+  return b;
+}
+
+// The empty page: the most typical words of every field. A click searches that word inside that field.
+let topicsData = null;
+function drawTopics() {
+  if (!topicsData || !topicsData.length) return;
+  const box = el("li", "topics");
+  box.appendChild(el("h2", "", "Pick a topic"));
+  box.appendChild(el("p", "note", "Not sure where to start? Click a word."));
+  for (const field of topicsData) {
+    box.appendChild(el("h3", "", domainName(field.domain) + " (" + fmt(field.papers) + " papers)"));
+    const words = el("div", "words");
+    for (const w of field.words) {
+      const b = el("button", "chip", w.word);
+      b.type = "button";
+      b.appendChild(el("small", "", fmt(w.papers)));
+      b.title = fmt(w.papers) + " papers in this field contain \"" + w.word + "\"";
+      b.addEventListener("click", () => {
+        state.domain = field.domain;
+        state.limit = STEP;
+        els.q.value = w.word;
+        run(true);
+      });
+      words.appendChild(b);
+    }
+    box.appendChild(words);
+  }
+  els.results.appendChild(box);
+}
+
+function drawPaper(r, maxScore, termIndex, terms) {
+  const li = el("li", "paper");
+  const spine = el("div", "spine");
+  const fill = el("i");
+  fill.style.height = Math.max(8, Math.round((r.score / maxScore) * 100)) + "%";
+  spine.appendChild(fill);
+  spine.title = "Relevance";
+  li.appendChild(spine);
+
+  const body = el("div");
+  const h = el("h2");
+  highlighted(h, r.title, termIndex);
+  body.appendChild(h);
+
+  const meta = el("div", "meta");
+  meta.appendChild(el("span", "", String(r.year || "year unknown")));
+  meta.appendChild(el("span", "", fmt(r.cited) + " citations"));
+  if (r.domains.length) meta.appendChild(el("span", "", r.domains.map(domainName).join(", ")));
+  if (r.key) meta.appendChild(keyBadge());
+  if (r.phrase) meta.appendChild(phraseBadge());
+  body.appendChild(meta);
+
+  if (r.authors.length) {
+    const more = r.authorCount - r.authors.length;
+    body.appendChild(el("div", "authors", r.authors.join(", ") + (more > 0 ? " and " + more + " more" : "")));
+  }
+
+  const snip = el("p", "snippet");
+  if (r.snippet) highlighted(snip, r.snippet, termIndex);
+  else snip.textContent = "No abstract available for this paper.";
+  body.appendChild(snip);
+
+  if (r.matched.length) {
+    const m = el("div", "matches");
+    m.appendChild(el("span", "", "Words found"));
+    for (const t of r.matched) {
+      const idx = termIndex.get(t);
+      const chip = el("mark", "m" + ((idx === undefined ? 0 : idx) % 5) + (r.inTitle.includes(t) ? " title" : ""), t);
+      if (r.inTitle.includes(t)) chip.title = "Found in the title";
+      m.appendChild(chip);
+    }
+    body.appendChild(m);
+  }
+
+  const actions = el("div", "actions");
+  const toggle = el("button", "", "Show abstract");
+  toggle.type = "button";
+  toggle.setAttribute("aria-expanded", "false");
+  let full = null;
+  toggle.addEventListener("click", async () => {
+    if (full) {
+      const open = full.hidden;
+      full.hidden = !open;
+      snip.hidden = open;
+      toggle.textContent = open ? "Hide abstract" : "Show abstract";
+      toggle.setAttribute("aria-expanded", String(open));
+      return;
+    }
+    toggle.textContent = "Loading...";
+    try {
+      const res = await fetch("/api/paper?id=" + encodeURIComponent(r.id));
+      if (!res.ok) throw new Error();
+      const p = await res.json();
+      full = el("p", "snippet");
+      if (p.abstract) highlighted(full, p.abstract, termIndex);
+      else full.textContent = "No abstract available for this paper.";
+      snip.hidden = true;
+      snip.after(full);
+      toggle.textContent = "Hide abstract";
+      toggle.setAttribute("aria-expanded", "true");
+    } catch (e) {
+      toggle.textContent = "Could not load the abstract. Try again.";
+    }
+  });
+  actions.appendChild(toggle);
+
+  // Cites / Cited by / Related: one panel under the paper, opened on the chosen tab.
+  let panel = null;
+  let panelTab = "";
+  function linkButton(label, tab, count) {
+    const b = el("button", "", label + (count === undefined ? "" : " (" + fmt(count) + ")"));
+    b.type = "button";
+    b.setAttribute("aria-expanded", "false");
+    if (count === 0) {
+      b.disabled = true;
+      b.style.cssText = "color: var(--faint); cursor: default";
+    }
+    b.addEventListener("click", () => {
+      if (panel && panelTab === tab) {          // same button again: close the panel
+        panel.remove();
+        panel = null;
+        panelTab = "";
+        b.setAttribute("aria-expanded", "false");
+        return;
+      }
+      if (panel) panel.remove();
+      panel = linkPanel(r.id, tab);
+      panelTab = tab;
+      actions.after(panel);
+      for (const other of actions.querySelectorAll("button[data-link]")) other.setAttribute("aria-expanded", "false");
+      b.setAttribute("aria-expanded", "true");
+    });
+    b.dataset.link = tab;
+    return b;
+  }
+  actions.appendChild(linkButton("Cites", "cites", r.cites));
+  actions.appendChild(linkButton("Cited by", "citedBy", r.citedIn));
+  actions.appendChild(linkButton("Related papers", "related"));
+
+  const link = el("a", "", "See original");
+  link.href = "https://openalex.org/" + encodeURIComponent(r.id);
+  link.target = "_blank";
+  link.rel = "noopener";
+  actions.appendChild(link);
+  body.appendChild(actions);
+
+  li.appendChild(body);
+  return li;
+}
+
+function draw(data) {
+  lastData = data;
+  drawDomains(data);
+  els.results.textContent = "";
+  els.more.textContent = "";
+  els.expanded.textContent = "";
+  drawDidYou(data);
+  drawNarrow(data);
+
+  if (data.terms.length === 0) {
+    els.status.textContent = "";
+    els.results.appendChild(el("li", "msg", "Those words are too common to search on. Try a more specific topic."));
+    return;
+  }
+  const termIndex = new Map();
+  data.terms.forEach((t, i) => termIndex.set(t, i));
+
+  if (data.total === 0) {
+    els.status.textContent = "";
+    let text = "No papers contain " + (state.all && data.terms.length > 1 ? "all of those words" : "those words") + ".";
+    if (state.from && state.to && Number(state.from) > Number(state.to)) text = "The first year is later than the last year.";
+    else if ((state.from || state.to) && data.totalAllDomains === 0) text += " Try a wider range of years.";
+    else if (state.all && data.terms.length > 1) text += " Turn off \"Papers must contain every word\" to see partial matches.";
+    else if (state.domain && data.totalAllDomains > 0) text += " Other fields have " + fmt(data.totalAllDomains) + " matches. Choose All fields.";
+    else text += " Try fewer or different words.";
+    els.results.appendChild(el("li", "msg", text));
+    return;
+  }
+
+  const ms = data.micros >= 1000 ? (data.micros / 1000).toFixed(1) + " ms" : data.micros + " microseconds";
+  els.status.textContent = fmt(data.total) + (data.total === 1 ? " paper" : " papers") + " found in " + ms +
+    (data.results.length < data.total ? ", showing the first " + data.results.length : "");
+
+  const maxScore = Math.max(...data.results.map((r) => r.score), 0.0001);
+  for (const r of data.results) els.results.appendChild(drawPaper(r, maxScore, termIndex, data.terms));
+
+  if (data.results.length < data.total && data.results.length < data.maxResults) {
+    const b = el("button", "", "Show " + Math.min(STEP, data.total - data.results.length, data.maxResults - data.results.length) + " more");
+    b.type = "button";
+    b.addEventListener("click", () => { state.limit += STEP; run(false); });
+    els.more.appendChild(b);
+  } else if (data.results.length < data.total) {
+    els.more.appendChild(el("p", "note", "Showing the best " + fmt(data.results.length) + " of " + fmt(data.total) +
+      " matches. Add a word, pick a field or set the years to narrow the search."));
+  }
+  drawExpanded(data);
+}
+
+/* ---------- talking to the server ---------- */
+function syncUrl() {
+  const p = new URLSearchParams();
+  if (state.q) p.set("q", state.q);
+  if (state.domain) p.set("domain", state.domain);
+  if (state.sort) p.set("sort", state.sort);
+  if (state.all) p.set("all", "1");
+  if (state.from) p.set("from", state.from);
+  if (state.to) p.set("to", state.to);
+  if (state.reading) p.set("reading", "1");
+  if (state.view === "authors") p.set("view", "authors");
+  const s = p.toString();
+  try { history.replaceState(null, "", s ? "?" + s : location.pathname); } catch (e) { /* not important */ }
+}
+
+async function run(resetScroll) {
+  state.q = els.q.value.trim();
+  syncUrl();
+  if (!state.q) {
+    ticket++;
+    lastData = null;
+    drawDomains(null);
+    els.results.textContent = "";
+    els.more.textContent = "";
+    els.didyou.textContent = ""; els.narrow.textContent = "";
+    els.expanded.textContent = "";
+    els.status.textContent = "";
+    els.results.appendChild(el("li", "msg", "Type a topic to find papers. Try satellite imagery, tumor brain, or transformer."));
+    drawTopics();
+    return;
+  }
+  const mine = ++ticket;
+  const p = new URLSearchParams({ q: state.q, domain: state.domain, sort: state.sort, limit: String(state.limit) });
+  if (state.all) p.set("all", "1");
+  if (state.from) p.set("from", state.from);
+  if (state.to) p.set("to", state.to);
+  try {
+    const res = await fetch((state.reading ? "/api/reading?" : "/api/search?") + p.toString());
+    if (!res.ok) throw new Error("bad status");
+    const data = await res.json();
+    if (mine !== ticket) return;       // a newer search already replaced this one
+    if (state.reading) drawReading(data); else draw(data);
+    if (resetScroll) window.scrollTo({ top: 0 });
+  } catch (e) {
+    if (mine !== ticket) return;
+    els.status.textContent = "";
+    els.results.textContent = "";
+    els.more.textContent = "";
+    els.didyou.textContent = ""; els.narrow.textContent = "";
+    els.expanded.textContent = "";
+    els.results.appendChild(el("li", "msg", "Could not reach the Cite2Read server. Check that its window is still open, then search again."));
+  }
+}
+
+/* ---------- autocomplete under the search box ---------- */
+let suggestWords = [];
+let suggestActive = -1;
+let suggestTicket = 0;
+
+function hideSuggest() {
+  suggestTicket++;
+  suggestWords = [];
+  suggestActive = -1;
+  els.suggest.hidden = true;
+  els.suggest.textContent = "";
+  els.q.setAttribute("aria-expanded", "false");
+  els.q.removeAttribute("aria-activedescendant");
+}
+
+function markSuggestion(i) {
+  suggestActive = i;
+  [...els.suggest.children].forEach((li, k) => li.setAttribute("aria-selected", String(k === i)));
+  if (i >= 0) els.q.setAttribute("aria-activedescendant", "sg" + i); else els.q.removeAttribute("aria-activedescendant");
+}
+
+function pickSuggestion(i) {
+  const text = els.q.value;
+  const token = (text.match(/(\S+)$/) || [""])[1];
+  els.q.value = text.slice(0, text.length - token.length) + suggestWords[i] + " ";
+  hideSuggest();
+  state.limit = STEP;
+  clearTimeout(timer);
+  run(false);
+}
+
+async function showSuggest() {
+  const text = els.q.value;
+  const match = text.match(/(\S+)$/);
+  if (!match || /\s$/.test(text) || match[1].length < 2) { hideSuggest(); return; }
+  const token = match[1];
+  const mine = ++suggestTicket;
+  try {
+    const res = await fetch("/api/suggest?prefix=" + encodeURIComponent(token));
+    if (!res.ok) throw new Error();
+    const data = await res.json();
+    if (mine !== suggestTicket) return;
+    const list = data.suggestions.filter((s) => s.word !== token.toLowerCase());
+    if (!list.length) { hideSuggest(); return; }
+    suggestWords = list.map((s) => s.word);
+    suggestActive = -1;
+    els.suggest.textContent = "";
+    list.forEach((s, i) => {
+      const li = el("li");
+      li.id = "sg" + i;
+      li.setAttribute("role", "option");
+      li.setAttribute("aria-selected", "false");
+      li.appendChild(el("span", "", s.word));
+      li.appendChild(el("small", "", fmt(s.papers) + (s.papers === 1 ? " paper" : " papers")));
+      li.addEventListener("click", () => pickSuggestion(i));
+      els.suggest.appendChild(li);
+    });
+    els.suggest.hidden = false;
+    els.q.setAttribute("aria-expanded", "true");
+  } catch (e) { hideSuggest(); }
+}
+els.suggest.addEventListener("mousedown", (e) => e.preventDefault());   // keep the focus in the search box
+els.q.addEventListener("blur", hideSuggest);
+
+els.q.addEventListener("input", () => {
+  clearTimeout(timer);
+  state.limit = STEP;
+  timer = setTimeout(() => run(false), 200);
+  showSuggest();
+});
+els.q.addEventListener("keydown", (e) => {
+  if (!els.suggest.hidden) {
+    if (e.key === "ArrowDown") { e.preventDefault(); markSuggestion((suggestActive + 1) % suggestWords.length); return; }
+    if (e.key === "ArrowUp") { e.preventDefault(); markSuggestion((suggestActive - 1 + suggestWords.length) % suggestWords.length); return; }
+    if (e.key === "Escape") { hideSuggest(); return; }
+    if (e.key === "Enter" && suggestActive >= 0) { e.preventDefault(); pickSuggestion(suggestActive); return; }
+  }
+  if (e.key === "Enter") { hideSuggest(); clearTimeout(timer); run(false); }
+});
+els.sort.addEventListener("change", () => { state.sort = els.sort.value; state.limit = STEP; run(true); });
+els.all.addEventListener("change", () => { state.all = els.all.checked; state.limit = STEP; run(true); });
+
+// Years: only a full 4-digit year counts, so typing "20" does not search for the year 20.
+function yearFrom(box) { return /^\d{4}$/.test(box.value.trim()) ? box.value.trim() : ""; }
+let yearTimer = null;
+function onYears() {
+  clearTimeout(yearTimer);
+  yearTimer = setTimeout(() => {
+    const from = yearFrom(els.from);
+    const to = yearFrom(els.to);
+    if (from === state.from && to === state.to) return;
+    state.from = from;
+    state.to = to;
+    state.limit = STEP;
+    run(true);
+  }, 350);
+}
+els.from.addEventListener("input", onYears);
+els.to.addEventListener("input", onYears);
+
+function setReading(on) {
+  state.reading = on;
+  els.readingBtn.setAttribute("aria-pressed", String(on));
+  els.sort.disabled = on;
+}
+els.readingBtn.addEventListener("click", () => { setReading(!state.reading); state.limit = STEP; run(true); });
+
+/* ---------- the two pages ---------- */
+function setView(view) {
+  state.view = view;
+  els.papersView.hidden = view !== "papers";
+  els.authorsView.hidden = view !== "authors";
+  els.modePapers.setAttribute("aria-pressed", String(view === "papers"));
+  els.modeAuthors.setAttribute("aria-pressed", String(view === "authors"));
+  syncUrl();
+  if (view === "papers") els.q.focus();
+}
+els.modePapers.addEventListener("click", () => setView("papers"));
+els.modeAuthors.addEventListener("click", () => setView("authors"));
+
+/* ---------- author connections ---------- */
+function makePicker(root, title) {
+  const picker = { value: null, onChange: () => {} };
+  root.appendChild(el("h3", "", title));
+  const input = el("input");
+  input.type = "search";
+  input.placeholder = "Type a name, e.g. Christopher Yeh";
+  input.autocomplete = "off";
+  input.spellcheck = false;
+  input.setAttribute("aria-label", title);
+  const list = el("ul", "pick");
+  const chosen = el("div", "chosen");
+  chosen.hidden = true;
+  root.appendChild(input);
+  root.appendChild(list);
+  root.appendChild(chosen);
+
+  let timer2 = null;
+  let tick = 0;
+  async function search() {
+    const q = input.value.trim();
+    const mine = ++tick;
+    list.textContent = "";
+    if (!q) return;
+    try {
+      const res = await fetch("/api/authors?q=" + encodeURIComponent(q));
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      if (mine !== tick) return;
+      if (!data.authors.length) { list.appendChild(el("li", "note", "No researcher has those words in the name.")); return; }
+      for (const a of data.authors) {
+        const li = el("li");
+        const b = el("button", "item", a.name);
+        b.type = "button";
+        b.addEventListener("click", () => choose(a));
+        li.appendChild(b);
+        li.appendChild(el("small", "", a.papers + (a.papers === 1 ? " paper" : " papers") + ", for example: " + a.example));
+        list.appendChild(li);
+      }
+    } catch (e) {
+      if (mine === tick) list.appendChild(el("li", "note", "Could not reach the server."));
+    }
+  }
+  function choose(author) {
+    picker.value = author;
+    list.textContent = "";
+    input.hidden = true;
+    chosen.hidden = false;
+    chosen.textContent = "";
+    chosen.appendChild(el("span", "", author.name));
+    const change = el("button", "linkbtn", "Change");
+    change.type = "button";
+    change.addEventListener("click", () => {
+      picker.value = null;
+      chosen.hidden = true;
+      input.hidden = false;
+      input.value = "";
+      input.focus();
+      picker.onChange();
+    });
+    chosen.appendChild(change);
+    picker.onChange();
+  }
+  input.addEventListener("input", () => { clearTimeout(timer2); timer2 = setTimeout(search, 200); });
+  return picker;
+}
+
+const pickA = makePicker($("pickA"), "Researcher 1");
+const pickB = makePicker($("pickB"), "Researcher 2");
+const findBtn = $("findChain");
+const chainOut = $("chainOut");
+function updateFindButton() { findBtn.disabled = !(pickA.value && pickB.value); }
+pickA.onChange = updateFindButton;
+pickB.onChange = updateFindButton;
+
+findBtn.addEventListener("click", async () => {
+  chainOut.textContent = "";
+  chainOut.appendChild(el("p", "note", "Searching..."));
+  try {
+    const res = await fetch("/api/connect?from=" + encodeURIComponent(pickA.value.id) + "&to=" + encodeURIComponent(pickB.value.id));
+    if (!res.ok) throw new Error();
+    const d = await res.json();
+    chainOut.textContent = "";
+    if (!d.found) {
+      chainOut.appendChild(el("p", "msg", d.from.name + " and " + d.to.name +
+        " are not connected through any chain of shared papers in this collection."));
+      return;
+    }
+    const papers = d.steps.filter((s) => s.type === "paper").length;
+    const summary = el("p", "", papers === 0
+      ? "This is the same researcher."
+      : d.from.name + " and " + d.to.name + " are connected through " + papers + (papers === 1 ? " paper." : " papers."));
+    chainOut.appendChild(summary);
+    if (papers > 0) chainOut.appendChild(el("p", "note", "Cost " + d.cost + " (papers with many authors cost more). " + fmt(d.visited) + " points checked."));
+    const ol = el("ol", "chain");
+    d.steps.forEach((s, i) => {
+      if (s.type === "author") {
+        ol.appendChild(el("li", "who", s.name));
+      } else {
+        const li = el("li", "what");
+        li.appendChild(document.createTextNode("wrote together: "));
+        li.appendChild(el("b", "", s.title));
+        li.appendChild(document.createTextNode(" (" + (s.year || "year unknown") + ", " + s.authorCount +
+          (s.authorCount === 1 ? " author)" : " authors)")));
+        ol.appendChild(li);
+      }
+    });
+    chainOut.appendChild(ol);
+  } catch (e) {
+    chainOut.textContent = "";
+    chainOut.appendChild(el("p", "msg", "Could not find the chain. Check that the Cite2Read server window is still open."));
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "/" && document.activeElement !== els.q) { e.preventDefault(); els.q.focus(); els.q.select(); }
+});
+
+/* ---------- guided tour ---------- */
+// A short tour that points at each option and says what it does. It runs by itself the first time someone
+// opens the page (and never again unless they press "Take a tour"). Steps that need results run a demo search
+// first, and everything is put back the way it was when the tour ends.
+const TOUR_KEY = "cite2read_tour_done";
+const DEMO_QUERY = "satellite imagery";
+
+const tourSteps = [
+  { title: "Welcome to Cite2Read",
+    text: "Search research papers by topic, then explore how they cite each other. This tour shows what each option does." },
+  { target: "#results .topics", optional: true, title: "Pick a topic",
+    text: "Not sure where to start? Click a word to search it inside that field." },
+  { target: ".searchwrap", title: "Search box",
+    text: "Type a topic. Word suggestions appear as you type, and \"Did you mean\" appears if there is a typo." },
+  { target: "#domains", title: "Fields",
+    text: "Show only one field. The number is how many papers match. A paper can belong to two fields." },
+  { target: ".years", title: "Years", text: "Show only papers published between these two years." },
+  { target: "#all", closest: "label", title: "Only papers with all my words",
+    text: "Off: papers with any of your words appear, best first. On: a paper must contain every word." },
+  { target: "#sort", closest: "label", title: "Sort",
+    text: "Best match shows the most relevant first. Newest first, Most cited and Most important reorder the best 200 matches. Most important means cited by other important papers." },
+  { target: "#readingBtn", title: "Reading order",
+    text: "A plan for reading the best matches. Step 1 is the basics, later steps build on them. Click again to go back." },
+  { prepare: "demo", target: "#results > li.paper", title: "A result",
+    text: "Highlighted words show why the paper matched. The bar on its left shows how relevant it is. \"Top paper\" marks very important papers, and \"Words together\" means your words stand side by side." },
+  { prepare: "demo", target: "#results > li.paper .actions", title: "Cites, Cited by, Related",
+    text: "Cites: older papers it builds on. Cited by: newer papers that build on it. Related: papers often cited together with it. Click any title to keep exploring." },
+  { prepare: "demo", target: "#narrow", optional: true, title: "Make it more specific",
+    text: "Click a word to add it to your search and narrow the results." },
+  { prepare: "demo", target: "#expanded", optional: true, title: "Connected papers",
+    text: "Papers that do not use your words but are linked to your best results." },
+  { target: "#modeAuthors", title: "Author connections",
+    text: "Pick two researchers to see how they are connected through shared papers." },
+  { title: "That is everything",
+    text: "Press \"Take a tour\" at the top any time to see this again." },
+];
+
+let tour = null;   // { index, overlay, spot, card, saved, usedDemo }
+
+function tourSnapshot() {
+  return { q: els.q.value, domain: state.domain, sort: state.sort, all: state.all, from: state.from, to: state.to,
+           reading: state.reading, view: state.view, limit: state.limit };
+}
+
+function tourApply(snap) {
+  state.domain = snap.domain; state.sort = snap.sort; state.all = snap.all; state.from = snap.from; state.to = snap.to;
+  state.limit = snap.limit;
+  els.q.value = snap.q;
+  els.sort.value = snap.sort;
+  els.all.checked = snap.all;
+  els.from.value = snap.from;
+  els.to.value = snap.to;
+  setReading(snap.reading);
+  setView(snap.view);
+  return run(false);
+}
+
+function waitFor(selector, ms) {
+  return new Promise((resolve) => {
+    const started = Date.now();
+    const look = () => {
+      const found = document.querySelector(selector);
+      if (found || Date.now() - started > ms) resolve(found);
+      else setTimeout(look, 100);
+    };
+    look();
+  });
+}
+
+async function tourDemoSearch() {
+  if (tour.demoShown) return;
+  tour.demoShown = true;
+  await tourApply({ q: DEMO_QUERY, domain: "", sort: "", all: false, from: "", to: "", reading: false, view: "papers", limit: STEP });
+  await waitFor("#results > li.paper", 6000);
+}
+
+function tourFind(step) {
+  if (!step.target) return null;
+  let found = document.querySelector(step.target);
+  if (found && step.closest) found = found.closest(step.closest) || found;
+  if (found && found.offsetParent === null && getComputedStyle(found).position !== "fixed") return null;   // hidden
+  return found;
+}
+
+function tourPlace(target) {
+  const spot = tour.spot, card = tour.card;
+  if (!target) {
+    tour.overlay.classList.add("dim");
+    spot.style.display = "none";
+    card.style.left = Math.max(12, (innerWidth - card.offsetWidth) / 2) + "px";
+    card.style.top = Math.max(12, (innerHeight - card.offsetHeight) / 2) + "px";
+    return;
+  }
+  tour.overlay.classList.remove("dim");
+  const r = target.getBoundingClientRect();
+  const pad = 6;
+  spot.style.display = "block";
+  spot.style.left = r.left - pad + "px";
+  spot.style.top = r.top - pad + "px";
+  spot.style.width = r.width + 2 * pad + "px";
+  spot.style.height = r.height + 2 * pad + "px";
+
+  const h = card.offsetHeight, w = card.offsetWidth, gap = 14;
+  let top;
+  if (r.bottom + gap + h < innerHeight) top = r.bottom + gap + pad;              // below the target
+  else if (r.top - gap - h > 0) top = r.top - gap - h - pad;                     // above it
+  else top = innerHeight - h - 12;                                                // no room: bottom of the screen
+  const left = Math.min(Math.max(12, r.left), Math.max(12, innerWidth - w - 12));
+  card.style.top = Math.max(12, top) + "px";
+  card.style.left = left + "px";
+}
+
+async function tourShow(index, direction) {
+  if (!tour) return;
+  tour.index = index;
+  const step = tourSteps[index];
+  if (step.prepare === "demo") await tourDemoSearch();
+  else if (step.target && step.target.indexOf("#modeAuthors") === 0) setView("papers");
+  if (!tour) return;
+
+  let target = tourFind(step);
+  if (step.target && !target && step.optional) {                    // nothing to point at: skip this step
+    const next = index + direction;
+    if (next >= 0 && next < tourSteps.length) return tourShow(next, direction);
+  }
+  if (target && target.scrollIntoView) target.scrollIntoView({ block: "center", behavior: "auto" });
+
+  const last = index === tourSteps.length - 1;
+  const card = tour.card;
+  card.textContent = "";
+  const h = el("h3", "", step.title);
+  h.id = "tourTitle";
+  const body = el("p", "", step.text);
+  body.id = "tourText";
+  card.appendChild(h);
+  card.appendChild(body);
+  const row = el("div", "trow");
+  row.appendChild(el("span", "tcount", (index + 1) + " of " + tourSteps.length));
+  if (index > 0) {
+    const back = el("button", "tbtn", "Back");
+    back.type = "button";
+    back.addEventListener("click", () => tourShow(index - 1, -1));
+    row.appendChild(back);
+  }
+  const next = el("button", "tbtn primary", last ? "Done" : "Next");
+  next.type = "button";
+  next.addEventListener("click", () => (last ? tourEnd(true) : tourShow(index + 1, 1)));
+  row.appendChild(next);
+  card.appendChild(row);
+  if (!last) {
+    const skip = el("button", "tskip", "Skip tour");
+    skip.type = "button";
+    skip.style.marginTop = "10px";
+    skip.addEventListener("click", () => tourEnd(true));
+    card.appendChild(skip);
+  }
+  tourPlace(target);
+  tour.target = target;
+  next.focus();
+}
+
+function tourReposition() { if (tour) tourPlace(tour.target || null); }
+
+function tourKey(e) {
+  if (!tour) return;
+  if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); tourEnd(true); return; }
+  if (e.key === "ArrowRight") { e.preventDefault(); e.stopPropagation(); if (tour.index < tourSteps.length - 1) tourShow(tour.index + 1, 1); return; }
+  if (e.key === "ArrowLeft") { e.preventDefault(); e.stopPropagation(); if (tour.index > 0) tourShow(tour.index - 1, -1); return; }
+  if (e.key.length === 1) e.stopPropagation();                    // page shortcuts (like "/") stay off during the tour
+  if (e.key === "Tab") {                                         // keep the keyboard inside the tour card
+    const buttons = [...tour.card.querySelectorAll("button")];
+    if (!buttons.length) return;
+    const first = buttons[0], lastButton = buttons[buttons.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); lastButton.focus(); }
+    else if (!e.shiftKey && document.activeElement === lastButton) { e.preventDefault(); first.focus(); }
+  }
+}
+
+async function tourEnd(markDone) {
+  if (!tour) return;
+  const t = tour;
+  tour = null;
+  t.overlay.remove();
+  t.spot.remove();
+  t.card.remove();
+  document.removeEventListener("keydown", tourKey, true);
+  window.removeEventListener("resize", tourReposition);
+  window.removeEventListener("scroll", tourReposition, true);
+  if (markDone) { try { localStorage.setItem(TOUR_KEY, "1"); } catch (e) { /* not important */ } }
+  if (t.demoShown) await tourApply(t.saved);      // put the page back the way it was
+  els.q.focus();
+}
+
+function tourStart() {
+  if (tour) return;
+  const overlay = el("div"); overlay.id = "tourOverlay";
+  const spot = el("div"); spot.id = "tourSpot";
+  const card = el("div"); card.id = "tourCard";
+  card.setAttribute("role", "dialog");
+  card.setAttribute("aria-modal", "true");
+  card.setAttribute("aria-labelledby", "tourTitle");
+  card.setAttribute("aria-describedby", "tourText");
+  card.tabIndex = -1;
+  document.body.appendChild(overlay);
+  document.body.appendChild(spot);
+  document.body.appendChild(card);
+  tour = { index: 0, overlay, spot, card, saved: tourSnapshot(), demoShown: false, target: null };
+  hideSuggest();
+  document.addEventListener("keydown", tourKey, true);
+  window.addEventListener("resize", tourReposition);
+  window.addEventListener("scroll", tourReposition, true);
+  tourShow(0, 1);
+}
+$("tourBtn").addEventListener("click", tourStart);
+
+function tourAlreadySeen() {
+  try { return localStorage.getItem(TOUR_KEY) === "1"; } catch (e) { return true; }
+}
+
+async function start() {
+  const p = new URLSearchParams(location.search);
+  state.domain = p.get("domain") || "";
+  state.sort = p.get("sort") || "";
+  state.all = p.get("all") === "1";
+  state.from = /^\d{4}$/.test(p.get("from") || "") ? p.get("from") : "";
+  state.to = /^\d{4}$/.test(p.get("to") || "") ? p.get("to") : "";
+  els.q.value = p.get("q") || "";
+  els.sort.value = state.sort;
+  els.all.checked = state.all;
+  els.from.value = state.from;
+  els.to.value = state.to;
+  setReading(p.get("reading") === "1");
+  if (p.get("view") === "authors") setView("authors");
+  try {
+    const res = await fetch("/api/info");
+    const info = await res.json();
+    domainInfo = info.domains;
+    els.about.textContent = "Search " + fmt(info.papers) + " research papers by topic. " +
+      fmt(info.words) + " different words are indexed.";
+    if (info.minYear) els.from.placeholder = String(info.minYear);
+    if (info.maxYear) els.to.placeholder = String(info.maxYear);
+  } catch (e) { /* the search will show the error */ }
+  try {
+    const res = await fetch("/api/topics");
+    topicsData = (await res.json()).topics;
+  } catch (e) { topicsData = null; }
+  els.q.focus();
+  await run(false);
+  if (!els.q.value && !tourAlreadySeen()) setTimeout(tourStart, 500);
+}
+start();
+</script>
+</body>
+</html>

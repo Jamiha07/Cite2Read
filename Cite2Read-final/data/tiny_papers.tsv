@@ -1,0 +1,7 @@
+W1	2010	900	0	Neural networks for image recognition	A1|Ana Khan		We train neural networks for image recognition and report accuracy on images
+W2	2013	700	1	Deep learning for images	A1|Ana Khan	W1	Deep learning improves image recognition with many layers of neural networks
+W3	2016	500	1	Attention for language	A1|Ana Khan;A2|Ben Ali	W2	Attention lets language models focus on words and improves translation
+W4	2018	300	1	Transformers for translation	A2|Ben Ali;A3|Cy Raza	W3	Transformers use attention for fast language translation
+W5	2019	100	2	Fast attention for images	A3|Cy Raza	W2 W3	We make attention fast and apply it to image recognition
+W6	2020	10	1	Loop paper one	A4|Dee Tab	W7	A paper that cites the next one
+W7	2020	10	2	Loop paper two	A4|Dee Tab	W6	A paper that cites the previous one, and a paper outside the dataset
